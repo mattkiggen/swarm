@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>swarm</AssemblyName>
+    <RootNamespace>Swarm</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+
+    <SqliteRidSegment Condition=" '$(RuntimeIdentifier)' != '' ">$(RuntimeIdentifier)</SqliteRidSegment>
+    <SqliteRidSegment Condition=" '$(RuntimeIdentifier)' == '' ">host</SqliteRidSegment>
+    <SqliteNativeObjDir>$(MSBuildProjectDirectory)/obj/native/$(Configuration)/$(SqliteRidSegment)</SqliteNativeObjDir>
+    <IsWindowsTarget>$([MSBuild]::IsOSPlatform('Windows'))</IsWindowsTarget>
+    <IsWindowsTarget Condition=" '$(RuntimeIdentifier)' != '' ">$(RuntimeIdentifier.StartsWith('win'))</IsWindowsTarget>
+    <IsOsxTarget>$([MSBuild]::IsOSPlatform('OSX'))</IsOsxTarget>
+    <IsOsxTarget Condition=" '$(RuntimeIdentifier)' != '' ">$(RuntimeIdentifier.StartsWith('osx'))</IsOsxTarget>
+    <SqliteStaticLib Condition=" '$(IsWindowsTarget)' == 'true' ">$(SqliteNativeObjDir)\e_sqlite3.lib</SqliteStaticLib>
+    <SqliteStaticLib Condition=" '$(IsWindowsTarget)' != 'true' ">$(SqliteNativeObjDir)/libe_sqlite3.a</SqliteStaticLib>
+
+    <SqliteArchFlags Condition=" '$(IsOsxTarget)' == 'true' ">-mmacosx-version-min=14.0</SqliteArchFlags>
+    <SqliteArchFlags Condition=" '$(IsOsxTarget)' == 'true' and '$(RuntimeIdentifier)' == 'osx-arm64' ">-arch arm64 -mmacosx-version-min=14.0</SqliteArchFlags>
+    <SqliteArchFlags Condition=" '$(IsOsxTarget)' == 'true' and '$(RuntimeIdentifier)' == 'osx-x64' ">-arch x86_64 -mmacosx-version-min=14.0</SqliteArchFlags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
+    <PackageReference Include="SQLitePCLRaw.core" Version="3.0.5" />
+    <PackageReference Include="SQLitePCLRaw.config.e_sqlite3" Version="3.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <DirectPInvoke Include="e_sqlite3" />
+    <NativeLibrary Include="$(SqliteStaticLib)" />
+  </ItemGroup>
+
+  <Target Name="BuildStaticSqlite"
+          BeforeTargets="LinkNative"
+          Inputs="native/sqlite3.c;native/sqlite3.h;native/sqlite3_stubs.c"
+          Outputs="$(SqliteStaticLib)">
+    <MakeDir Directories="$(SqliteNativeObjDir)" />
+
+    <PropertyGroup Condition=" '$(IsWindowsTarget)' != 'true' ">
+      <SqliteDefines>-DSQLITE_THREADSAFE=1 -DSQLITE_DQS=0 -DSQLITE_DEFAULT_FOREIGN_KEYS=1 -DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_FTS3 -DSQLITE_ENABLE_FTS3_PARENTHESIS -DSQLITE_ENABLE_FTS4 -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_GEOPOLY -DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_PREUPDATE_HOOK -DSQLITE_ENABLE_RTREE -DSQLITE_ENABLE_SESSION -DSQLITE_ENABLE_SNAPSHOT</SqliteDefines>
+      <SqliteCompiler Condition=" '$(SqliteCompiler)' == '' ">cc</SqliteCompiler>
+      <SqliteCompiler Condition=" '$(IsOsxTarget)' == 'true' ">clang</SqliteCompiler>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(IsWindowsTarget)' == 'true' ">
+      <SqliteDefines>/DSQLITE_THREADSAFE=1 /DSQLITE_DQS=0 /DSQLITE_DEFAULT_FOREIGN_KEYS=1 /DSQLITE_LIKE_DOESNT_MATCH_BLOBS /DSQLITE_ENABLE_COLUMN_METADATA /DSQLITE_ENABLE_FTS3 /DSQLITE_ENABLE_FTS3_PARENTHESIS /DSQLITE_ENABLE_FTS4 /DSQLITE_ENABLE_FTS5 /DSQLITE_ENABLE_GEOPOLY /DSQLITE_ENABLE_MATH_FUNCTIONS /DSQLITE_ENABLE_PREUPDATE_HOOK /DSQLITE_ENABLE_RTREE /DSQLITE_ENABLE_SESSION /DSQLITE_ENABLE_SNAPSHOT</SqliteDefines>
+    </PropertyGroup>
+
+    <Exec Condition=" '$(IsWindowsTarget)' != 'true' "
+          Command="$(SqliteCompiler) $(SqliteArchFlags) -O2 -fPIC $(SqliteDefines) -c &quot;$(MSBuildProjectDirectory)/native/sqlite3.c&quot; -o &quot;$(SqliteNativeObjDir)/sqlite3.o&quot;" />
+    <Exec Condition=" '$(IsWindowsTarget)' != 'true' "
+          Command="$(SqliteCompiler) $(SqliteArchFlags) -O2 -fPIC $(SqliteDefines) -c &quot;$(MSBuildProjectDirectory)/native/sqlite3_stubs.c&quot; -o &quot;$(SqliteNativeObjDir)/sqlite3_stubs.o&quot;" />
+    <Exec Condition=" '$(IsWindowsTarget)' != 'true' "
+          Command="ar rcs &quot;$(SqliteStaticLib)&quot; &quot;$(SqliteNativeObjDir)/sqlite3.o&quot; &quot;$(SqliteNativeObjDir)/sqlite3_stubs.o&quot;" />
+
+    <Exec Condition=" '$(IsWindowsTarget)' == 'true' "
+          Command="cl /nologo /O2 /MT $(SqliteDefines) /c &quot;$(MSBuildProjectDirectory)\native\sqlite3.c&quot; /Fo&quot;$(SqliteNativeObjDir)\sqlite3.obj&quot;" />
+    <Exec Condition=" '$(IsWindowsTarget)' == 'true' "
+          Command="cl /nologo /O2 /MT $(SqliteDefines) /c &quot;$(MSBuildProjectDirectory)\native\sqlite3_stubs.c&quot; /Fo&quot;$(SqliteNativeObjDir)\sqlite3_stubs.obj&quot;" />
+    <Exec Condition=" '$(IsWindowsTarget)' == 'true' "
+          Command="lib /nologo /OUT:&quot;$(SqliteStaticLib)&quot; &quot;$(SqliteNativeObjDir)\sqlite3.obj&quot; &quot;$(SqliteNativeObjDir)\sqlite3_stubs.obj&quot;" />
+  </Target>
+
+</Project>

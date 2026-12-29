@@ -1,0 +1,9 @@
+bin/
+obj/
+.swarm/
+.vs/
+.DS_Store
+*.o
+*.obj
+*.a
+*.lib
