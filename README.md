@@ -49,7 +49,7 @@ All commands default to `--db .swarm/state.db` and create parent directories aut
 
 | Command | Description |
 | --- | --- |
-| `swarm init [--db <path>]` | Initialize the database, WAL mode, tables, and index. |
+| `swarm init [--db <path>] [--no-skill] [--force]` | Initialize the database, WAL mode, tables, index, and install `.agents/skills/swarm/SKILL.md` in the current directory. |
 | `swarm seed [--file <path>] [--db <path>]` | Read a JSON array of tasks from `--file` or `stdin` and insert them in a single transaction. |
 | `swarm claim --worker <id> [--pid <pid>] [--db <path>]` | Atomically claim the oldest pending task inside `BEGIN IMMEDIATE`, or return `{"task":null}`. |
 | `swarm heartbeat --worker <id> --task <id> [--db <path>]` | Update `heartbeat_at` on the claimed task and `last_heartbeat` on the worker. |
@@ -102,16 +102,20 @@ Errors return a non-zero exit code and write JSON to `stderr`:
 
 ## Agent Skill
 
-This repository includes a reusable agent skill at [`.agents/skills/swarm/SKILL.md`](.agents/skills/swarm/SKILL.md) that teaches AI coding agents how to coordinate parallel work via `swarm` (initializing/seeding queues, atomic claim loop, heartbeating, completion/failure handling, reaping stalled workers, and monitoring progress).
+The agent skill at [`.agents/skills/swarm/SKILL.md`](.agents/skills/swarm/SKILL.md) is **embedded directly inside the `swarm` binary** and installed automatically when you run `swarm init` in a repository:
 
-To use it in another repository or globally:
+- `swarm init` creates `.agents/skills/swarm/SKILL.md` (`"skillAction": "created"`)
+- Existing files are left untouched (`"skillAction": "exists"`)
+- Pass `--force` to overwrite with the embedded version (`"skillAction": "updated"`)
+- Pass `--no-skill` to skip installing the skill (`"skillAction": "skipped"`)
+
+It teaches AI coding agents how to coordinate parallel work via `swarm` (sizing/splitting disjoint tasks, seeding self-contained payloads, atomic claim loop, heartbeating, verification, completion/failure handling, reaping stalled workers, and monitoring progress).
+
+To install it globally in Antigravity instead:
 
 ```bash
-# Per-workspace
-cp -r .agents/skills/swarm /path/to/repo/.agents/skills/swarm
-
-# Or globally (Antigravity)
-cp -r .agents/skills/swarm ~/.gemini/config/skills/swarm
+just install-skill
+# or: cp -r .agents/skills/swarm ~/.gemini/config/skills/swarm
 ```
 
 ## SQLite Schema

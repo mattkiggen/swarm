@@ -5,7 +5,12 @@ namespace Swarm;
 
 public sealed record ErrorResponse(string Error, string Code);
 
-public sealed record InitResponse(bool Ok, string Db, string JournalMode);
+public sealed record InitResponse(
+    bool Ok,
+    string Db,
+    string JournalMode,
+    string? Skill,
+    string SkillAction);
 
 public sealed record SeedTaskInput(string? Title, JsonElement? Payload, int? MaxAttempts);
 

@@ -16,7 +16,7 @@ internal static class Commands
         swarm - SQLite-backed task queue for parallel AI coding agents
 
         Usage:
-          swarm init [--db <path>]
+          swarm init [--db <path>] [--no-skill] [--force]
           swarm seed [--file <path>] [--db <path>]
           swarm claim --worker <id> [--pid <pid>] [--db <path>]
           swarm heartbeat --worker <id> --task <id> [--db <path>]
@@ -42,6 +42,8 @@ internal static class Commands
         string? command = null;
         var options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var uiFlag = false;
+        var noSkillFlag = false;
+        var forceFlag = false;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -64,27 +66,19 @@ internal static class Commands
 
                 if (string.Equals(name, "ui", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (eqIndex >= 0)
-                    {
-                        var boolVal = token[(eqIndex + 1)..];
-                        if (string.Equals(boolVal, "true", StringComparison.OrdinalIgnoreCase) || boolVal == "1")
-                        {
-                            uiFlag = true;
-                        }
-                        else if (string.Equals(boolVal, "false", StringComparison.OrdinalIgnoreCase) || boolVal == "0")
-                        {
-                            uiFlag = false;
-                        }
-                        else
-                        {
-                            throw new SwarmException("invalid_args", $"Invalid value for --ui: '{boolVal}'.", 2);
-                        }
-                    }
-                    else
-                    {
-                        uiFlag = true;
-                    }
+                    uiFlag = ParseBooleanFlag(token, eqIndex, "ui");
+                    continue;
+                }
 
+                if (string.Equals(name, "no-skill", StringComparison.OrdinalIgnoreCase))
+                {
+                    noSkillFlag = ParseBooleanFlag(token, eqIndex, "no-skill");
+                    continue;
+                }
+
+                if (string.Equals(name, "force", StringComparison.OrdinalIgnoreCase))
+                {
+                    forceFlag = ParseBooleanFlag(token, eqIndex, "force");
                     continue;
                 }
 
@@ -143,18 +137,22 @@ internal static class Commands
         switch (command)
         {
             case "init":
-                RejectUnknownOptions(options, uiFlag, false, "db");
-                WriteJson(Db.Init(dbPath), SwarmJsonContext.Default.InitResponse);
+                RejectUnknownOptions(options, uiFlag, false, noSkillFlag, forceFlag, true, "db");
+                var initDb = Db.Init(dbPath);
+                var (skillPath, skillAction) = SkillInstaller.Install(noSkillFlag, forceFlag);
+                WriteJson(
+                    initDb with { Skill = skillPath, SkillAction = skillAction },
+                    SwarmJsonContext.Default.InitResponse);
                 return 0;
 
             case "seed":
-                RejectUnknownOptions(options, uiFlag, false, "db", "file");
+                RejectUnknownOptions(options, uiFlag, false, noSkillFlag, forceFlag, false, "db", "file");
                 var tasks = ReadSeedTasks(GetOptional(options, "file"));
                 WriteJson(Db.Seed(dbPath, tasks), SwarmJsonContext.Default.SeedResponse);
                 return 0;
 
             case "claim":
-                RejectUnknownOptions(options, uiFlag, false, "db", "worker", "pid");
+                RejectUnknownOptions(options, uiFlag, false, noSkillFlag, forceFlag, false, "db", "worker", "pid");
                 var claimWorker = GetRequired(options, "worker");
                 long? pid = null;
                 if (options.TryGetValue("pid", out var pidRaw))
@@ -170,14 +168,14 @@ internal static class Commands
                 return 0;
 
             case "heartbeat":
-                RejectUnknownOptions(options, uiFlag, false, "db", "worker", "task");
+                RejectUnknownOptions(options, uiFlag, false, noSkillFlag, forceFlag, false, "db", "worker", "task");
                 var hbWorker = GetRequired(options, "worker");
                 var hbTask = ParseLong(GetRequired(options, "task"), "task");
                 WriteJson(Db.Heartbeat(dbPath, hbWorker, hbTask), SwarmJsonContext.Default.HeartbeatResponse);
                 return 0;
 
             case "done":
-                RejectUnknownOptions(options, uiFlag, false, "db", "worker", "task", "summary");
+                RejectUnknownOptions(options, uiFlag, false, noSkillFlag, forceFlag, false, "db", "worker", "task", "summary");
                 var doneWorker = GetRequired(options, "worker");
                 var doneTask = ParseLong(GetRequired(options, "task"), "task");
                 var summary = GetRequiredAllowEmpty(options, "summary");
@@ -185,7 +183,7 @@ internal static class Commands
                 return 0;
 
             case "fail":
-                RejectUnknownOptions(options, uiFlag, false, "db", "worker", "task", "error");
+                RejectUnknownOptions(options, uiFlag, false, noSkillFlag, forceFlag, false, "db", "worker", "task", "error");
                 var failWorker = GetRequired(options, "worker");
                 var failTask = ParseLong(GetRequired(options, "task"), "task");
                 var error = GetRequiredAllowEmpty(options, "error");
@@ -193,7 +191,7 @@ internal static class Commands
                 return 0;
 
             case "reap":
-                RejectUnknownOptions(options, uiFlag, false, "db", "timeout");
+                RejectUnknownOptions(options, uiFlag, false, noSkillFlag, forceFlag, false, "db", "timeout");
                 var timeout = DefaultReapTimeoutSeconds;
                 if (options.TryGetValue("timeout", out var timeoutRaw))
                 {
@@ -208,7 +206,7 @@ internal static class Commands
                 return 0;
 
             case "status":
-                RejectUnknownOptions(options, uiFlag, true, "db");
+                RejectUnknownOptions(options, uiFlag, true, noSkillFlag, forceFlag, false, "db");
                 if (uiFlag)
                 {
                     return Dashboard.Run(dbPath);
@@ -331,15 +329,49 @@ internal static class Commands
         return value;
     }
 
+    private static bool ParseBooleanFlag(string token, int eqIndex, string flagName)
+    {
+        if (eqIndex < 0)
+        {
+            return true;
+        }
+
+        var boolVal = token[(eqIndex + 1)..];
+        if (string.Equals(boolVal, "true", StringComparison.OrdinalIgnoreCase) || boolVal == "1")
+        {
+            return true;
+        }
+
+        if (string.Equals(boolVal, "false", StringComparison.OrdinalIgnoreCase) || boolVal == "0")
+        {
+            return false;
+        }
+
+        throw new SwarmException("invalid_args", $"Invalid value for --{flagName}: '{boolVal}'.", 2);
+    }
+
     private static void RejectUnknownOptions(
         Dictionary<string, string> options,
         bool uiFlag,
         bool allowUi,
+        bool noSkillFlag,
+        bool forceFlag,
+        bool allowSkillFlags,
         params string[] allowed)
     {
         if (uiFlag && !allowUi)
         {
             throw new SwarmException("invalid_args", "Option '--ui' is only valid with 'status' or as 'swarm --ui'.", 2);
+        }
+
+        if (noSkillFlag && !allowSkillFlags)
+        {
+            throw new SwarmException("invalid_args", "Option '--no-skill' is only valid with 'init'.", 2);
+        }
+
+        if (forceFlag && !allowSkillFlags)
+        {
+            throw new SwarmException("invalid_args", "Option '--force' is only valid with 'init'.", 2);
         }
 
         foreach (var key in options.Keys)

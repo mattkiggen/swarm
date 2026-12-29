@@ -82,6 +82,27 @@ smoke rid=default_rid:
 
         init_data = json.loads(run(["init", "--db", db]).stdout)
         assert init_data["ok"] is True and init_data["journalMode"].lower() == "wal", init_data
+        assert init_data["skill"] == ".agents/skills/swarm/SKILL.md" and init_data["skillAction"] == "created", init_data
+        skill_file = os.path.join(tmp, ".agents", "skills", "swarm", "SKILL.md")
+        assert os.path.isfile(skill_file), "Expected SKILL.md to be created by swarm init"
+        with open(skill_file, "r", encoding="utf-8") as f:
+            skill_text = f.read()
+        assert skill_text.startswith("---\nname: swarm"), f"Unexpected SKILL.md header: {skill_text[:60]!r}"
+
+        with open(skill_file, "w", encoding="utf-8") as f:
+            f.write("CUSTOM_MARKER")
+        init_exists = json.loads(run(["init", "--db", db]).stdout)
+        assert init_exists["skill"] == ".agents/skills/swarm/SKILL.md" and init_exists["skillAction"] == "exists", init_exists
+        with open(skill_file, "r", encoding="utf-8") as f:
+            assert f.read() == "CUSTOM_MARKER", "swarm init should not overwrite existing SKILL.md without --force"
+
+        init_updated = json.loads(run(["init", "--db", db, "--force"]).stdout)
+        assert init_updated["skill"] == ".agents/skills/swarm/SKILL.md" and init_updated["skillAction"] == "updated", init_updated
+        with open(skill_file, "r", encoding="utf-8") as f:
+            assert f.read().startswith("---\nname: swarm"), "swarm init --force should restore embedded SKILL.md"
+
+        init_skip = json.loads(run(["init", "--db", db, "--no-skill"]).stdout)
+        assert init_skip["skill"] is None and init_skip["skillAction"] == "skipped", init_skip
 
         seed_file = os.path.join(tmp, "tasks.json")
         with open(seed_file, "w") as f:

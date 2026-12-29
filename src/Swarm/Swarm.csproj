@@ -38,6 +38,10 @@
     <NativeLibrary Include="$(SqliteStaticLib)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../../.agents/skills/swarm/SKILL.md" LogicalName="Swarm.SKILL.md" />
+  </ItemGroup>
+
   <Target Name="BuildStaticSqlite"
           BeforeTargets="LinkNative"
           Inputs="native/sqlite3.c;native/sqlite3.h;native/sqlite3_stubs.c"

@@ -119,13 +119,13 @@ internal static class Db
         ExecuteNonQuery(conn, sql);
     }
 
-    public static InitResponse Init(string dbPath)
+    public static InitResponse Init(string dbPath, string? skillPath = null, string skillAction = "skipped")
     {
         var (conn, journalMode) = OpenReadWrite(dbPath);
         using (conn)
         {
             EnsureSchema(conn);
-            return new InitResponse(true, dbPath, journalMode);
+            return new InitResponse(true, dbPath, journalMode, skillPath, skillAction);
         }
     }
 
