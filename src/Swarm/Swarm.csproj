@@ -8,6 +8,11 @@
     <AssemblyName>swarm</AssemblyName>
     <RootNamespace>Swarm</RootNamespace>
     <PublishAot>true</PublishAot>
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <EventSourceSupport>false</EventSourceSupport>
+    <MetricsSupport>false</MetricsSupport>
+    <ActivityTrackingSupport>false</ActivityTrackingSupport>
+    <DebuggerSupport>false</DebuggerSupport>
     <InvariantGlobalization>true</InvariantGlobalization>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
@@ -49,19 +54,19 @@
     <MakeDir Directories="$(SqliteNativeObjDir)" />
 
     <PropertyGroup Condition=" '$(IsWindowsTarget)' != 'true' ">
-      <SqliteDefines>-DSQLITE_THREADSAFE=1 -DSQLITE_DQS=0 -DSQLITE_DEFAULT_FOREIGN_KEYS=1 -DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_FTS3 -DSQLITE_ENABLE_FTS3_PARENTHESIS -DSQLITE_ENABLE_FTS4 -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_GEOPOLY -DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_PREUPDATE_HOOK -DSQLITE_ENABLE_RTREE -DSQLITE_ENABLE_SESSION -DSQLITE_ENABLE_SNAPSHOT</SqliteDefines>
+      <SqliteDefines>-DSQLITE_THREADSAFE=1 -DSQLITE_DQS=0 -DSQLITE_DEFAULT_FOREIGN_KEYS=1 -DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_TEMP_STORE=3 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_FTS3 -DSQLITE_ENABLE_FTS3_PARENTHESIS -DSQLITE_ENABLE_FTS4 -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_GEOPOLY -DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_PREUPDATE_HOOK -DSQLITE_ENABLE_RTREE -DSQLITE_ENABLE_SESSION -DSQLITE_ENABLE_SNAPSHOT</SqliteDefines>
       <SqliteCompiler Condition=" '$(SqliteCompiler)' == '' ">cc</SqliteCompiler>
       <SqliteCompiler Condition=" '$(IsOsxTarget)' == 'true' ">clang</SqliteCompiler>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(IsWindowsTarget)' == 'true' ">
-      <SqliteDefines>/DSQLITE_THREADSAFE=1 /DSQLITE_DQS=0 /DSQLITE_DEFAULT_FOREIGN_KEYS=1 /DSQLITE_LIKE_DOESNT_MATCH_BLOBS /DSQLITE_ENABLE_COLUMN_METADATA /DSQLITE_ENABLE_FTS3 /DSQLITE_ENABLE_FTS3_PARENTHESIS /DSQLITE_ENABLE_FTS4 /DSQLITE_ENABLE_FTS5 /DSQLITE_ENABLE_GEOPOLY /DSQLITE_ENABLE_MATH_FUNCTIONS /DSQLITE_ENABLE_PREUPDATE_HOOK /DSQLITE_ENABLE_RTREE /DSQLITE_ENABLE_SESSION /DSQLITE_ENABLE_SNAPSHOT</SqliteDefines>
+      <SqliteDefines>/DSQLITE_THREADSAFE=1 /DSQLITE_DQS=0 /DSQLITE_DEFAULT_FOREIGN_KEYS=1 /DSQLITE_LIKE_DOESNT_MATCH_BLOBS /DSQLITE_TEMP_STORE=3 /DSQLITE_DEFAULT_MEMSTATUS=0 /DSQLITE_OMIT_SHARED_CACHE /DSQLITE_ENABLE_COLUMN_METADATA /DSQLITE_ENABLE_FTS3 /DSQLITE_ENABLE_FTS3_PARENTHESIS /DSQLITE_ENABLE_FTS4 /DSQLITE_ENABLE_FTS5 /DSQLITE_ENABLE_GEOPOLY /DSQLITE_ENABLE_MATH_FUNCTIONS /DSQLITE_ENABLE_PREUPDATE_HOOK /DSQLITE_ENABLE_RTREE /DSQLITE_ENABLE_SESSION /DSQLITE_ENABLE_SNAPSHOT</SqliteDefines>
     </PropertyGroup>
 
     <Exec Condition=" '$(IsWindowsTarget)' != 'true' "
-          Command="$(SqliteCompiler) $(SqliteArchFlags) -O2 -fPIC $(SqliteDefines) -c &quot;$(MSBuildProjectDirectory)/native/sqlite3.c&quot; -o &quot;$(SqliteNativeObjDir)/sqlite3.o&quot;" />
+          Command="$(SqliteCompiler) $(SqliteArchFlags) -O3 -fPIC $(SqliteDefines) -c &quot;$(MSBuildProjectDirectory)/native/sqlite3.c&quot; -o &quot;$(SqliteNativeObjDir)/sqlite3.o&quot;" />
     <Exec Condition=" '$(IsWindowsTarget)' != 'true' "
-          Command="$(SqliteCompiler) $(SqliteArchFlags) -O2 -fPIC $(SqliteDefines) -c &quot;$(MSBuildProjectDirectory)/native/sqlite3_stubs.c&quot; -o &quot;$(SqliteNativeObjDir)/sqlite3_stubs.o&quot;" />
+          Command="$(SqliteCompiler) $(SqliteArchFlags) -O3 -fPIC $(SqliteDefines) -c &quot;$(MSBuildProjectDirectory)/native/sqlite3_stubs.c&quot; -o &quot;$(SqliteNativeObjDir)/sqlite3_stubs.o&quot;" />
     <Exec Condition=" '$(IsWindowsTarget)' != 'true' "
           Command="ar rcs &quot;$(SqliteStaticLib)&quot; &quot;$(SqliteNativeObjDir)/sqlite3.o&quot; &quot;$(SqliteNativeObjDir)/sqlite3_stubs.o&quot;" />
 
