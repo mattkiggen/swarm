@@ -172,6 +172,7 @@ smoke rid=default_rid:
         if sys.platform != "win32":
             import fcntl
             import pty
+            import signal
             import struct
             import termios
 
@@ -189,20 +190,33 @@ smoke rid=default_rid:
             chunks = []
             start = time.time()
             actions = [
-                (1.2, b"j"),
-                (1.5, b"\r"),
-                (2.0, b"\x1b"),
-                (2.3, b"1"),
-                (2.6, b"0"),
-                (2.9, b"q"),
+                (0.35, ("resize", 16, 52)),
+                (0.65, ("resize", 38, 140)),
+                (0.95, ("key", b"d")),
+                (1.15, ("key", b"d")),
+                (1.35, ("key", b"j")),
+                (1.55, ("key", b"\r")),
+                (1.85, ("key", b"\x1b")),
+                (2.05, ("key", b"1")),
+                (2.25, ("key", b"0")),
+                (2.45, ("key", b"q")),
             ]
             next_action = 0
             while True:
                 elapsed = time.time() - start
                 if next_action < len(actions) and elapsed >= actions[next_action][0]:
-                    os.write(master_fd, actions[next_action][1])
+                    kind, val = actions[next_action][1][0], actions[next_action][1][1:]
+                    if kind == "resize":
+                        rows, cols = val
+                        fcntl.ioctl(master_fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+                        try:
+                            os.kill(proc.pid, signal.SIGWINCH)
+                        except OSError:
+                            pass
+                    else:
+                        os.write(master_fd, val[0])
                     next_action += 1
-                rlist, _, _ = select.select([master_fd], [], [], 0.1)
+                rlist, _, _ = select.select([master_fd], [], [], 0.05)
                 if rlist:
                     try:
                         c = os.read(master_fd, 4096)
@@ -233,6 +247,7 @@ smoke rid=default_rid:
             ui_upper = ui_out.upper()
             assert rc == 0 and "\x1b[?1049h" in ui_out and "\x1b[?1049l" in ui_out, f"UI exit/alt-screen failed: rc={rc}"
             assert "80.0% (4/5)" in ui_out, "Expected 80.0% (4/5) progress in dashboard"
+            assert any(g in ui_out for g in ("▓", "▒", "░")), "Expected Bayer dither shade glyphs in dashboard"
             assert "PAYLOAD" in ui_upper or "EVENTS" in ui_upper, "Expected detail view PAYLOAD or EVENTS section"
 
         # Stage 2 tests on an isolated DB

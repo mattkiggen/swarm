@@ -159,7 +159,7 @@ Pass descriptive `--worker` IDs (e.g., `auth-builder`, `api-tests`, `verifier-1`
 
 ## Interactive `--ui` Controls
 
-`j`/`k` or `↑`/`↓` move/scroll · `Enter`/`Space` open/close detail view (full payload, summary, error, events) · `Esc`/`Backspace` back to list · `0`/`a` all · `1` pending · `2` claimed · `3` done · `4` failed · `5` cancelled · `r` reap (with dead PID check) · `q`/`Ctrl+C` quit.
+`j`/`k` or `↑`/`↓` move/scroll · `Enter`/`Space` open/close detail view (full payload, summary, error, events) · `Esc`/`Backspace` back to list · `0`/`a` all · `1` pending · `2` claimed · `3` done · `4` failed · `5` cancelled · `d` toggle ANSI dithering · `r` reap (with dead PID check) · `q`/`Ctrl+C` quit. Resizes responsively on `SIGWINCH`.
 
 ## Failure Recovery & Best Practices
 

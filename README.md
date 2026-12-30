@@ -128,7 +128,7 @@ Errors return a non-zero exit code and write JSON to `stderr`:
 
 ## Interactive Dashboard (`--ui`)
 
-Launch with `swarm --ui` or `swarm status --ui`. The dashboard shows live progress (`percent (done/total)`), throughput/ETA, status counts (including `CANCELLED` and `BLOCKED`), active/stale/dead-PID workers, and a filterable/scrollable task table with full detail view.
+Launch with `swarm --ui` or `swarm status --ui`. The dashboard adapts responsively to terminal resizes (`SIGWINCH`) across wide, medium, narrow, and short layouts, and features ordered-Bayer ANSI dithering (TrueColor RGB with 16-color and `NO_COLOR` fallbacks) across the header shimmer, gradient progress bar, queue composition ribbon, and section dividers.
 
 | Key | Action |
 | --- | --- |
@@ -141,6 +141,7 @@ Launch with `swarm --ui` or `swarm status --ui`. The dashboard shows live progre
 | `3` | Filter: `done` |
 | `4` | Filter: `failed` |
 | `5` | Filter: `cancelled` |
+| `d` | Toggle ordered-Bayer ANSI dithering on/off |
 | `r` | Trigger `reap` (with dead-PID check) and refresh |
 | `q` / `Ctrl+C` | Quit and restore terminal state |
 
